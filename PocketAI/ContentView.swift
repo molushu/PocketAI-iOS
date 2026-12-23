@@ -1,0 +1,85 @@
+//
+//  ContentView.swift
+//  PocketAI
+//
+//  Created by zyh on 2026/12/14.
+//
+
+import SwiftUI
+
+struct ChatView: View {
+    @Binding var chat: Conversation
+    let onSend: () -> Void
+    let onRetry: () -> Void
+    
+    var body: some View {
+        VStack(spacing: 0) {
+            #if DEBUG
+            Picker("回复来源", selection: $chat.source) {
+                ForEach(ReplySource.allCases, id: \.self) { item in
+                    Text(item.rawValue).tag(item)
+                }
+            }
+            .pickerStyle(.segmented)
+            .padding(.horizontal)
+            .disabled(chat.isSending)
+            #endif
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVStack(spacing: 12) {
+                        ForEach(chat.visibleMessages) { message in
+                            MessageBubble(message: message)
+                        }
+                        Color.clear
+                            .frame(height: 1)
+                            .id("chatEnd")
+                    }
+                    .padding(16)
+                }
+                .onChange(of: chat.visibleMessages.count) {
+                    withAnimation(.easeOut(duration: 0.35)) {
+                        proxy.scrollTo("chatEnd", anchor: .bottom)
+                    }
+                }
+            }
+            Divider()
+            if chat.isSending {
+                HStack {
+                    ProgressView("正在回复...")
+                    Button("停止") {
+                        chat.replyTask?.cancel()
+                    }
+                }
+                .padding(.top, 8)
+            }
+            if let hint = chat.sendError {
+                Text(hint)
+                    .foregroundStyle(.red)
+                    .padding(.top, 8)
+                if chat.failedQuestionID != nil {
+                    Button("重试") {
+                        onRetry()
+                    }
+                }
+            }
+            ComposerView(
+                draft: $chat.draft,
+                isSending: chat.isSending
+            ) {
+                onSend()
+            }
+        }
+        .navigationTitle(chat.title)
+    }
+}
+
+struct ContentView: View {
+    @State private var store = ChatStore()
+    
+    var body: some View {
+        ConversationListView(store: store)
+            .onAppear {
+                checkChatJSON()
+            }
+    }
+}

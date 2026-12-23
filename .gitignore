@@ -1,0 +1,11 @@
+# macOS Finder
+.DS_Store
+
+# Xcode 个人设置和编辑器状态
+xcuserdata/
+*.xcuserstate
+
+# Xcode 和 Swift Package Manager 的本地构建产物
+/DerivedData/
+/build/
+.build/
