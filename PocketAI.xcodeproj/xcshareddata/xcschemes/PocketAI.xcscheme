@@ -54,7 +54,7 @@
       <EnvironmentVariables>
          <EnvironmentVariable
             key = "CHAT_ORIGIN"
-            value = "https://frankyhzhou-mb0.tail47d55a.ts.net"
+            value = "https://macbook-pro.tail47d55a.ts.net"
             isEnabled = "YES">
          </EnvironmentVariable>
       </EnvironmentVariables>

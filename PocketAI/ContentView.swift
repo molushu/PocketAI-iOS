@@ -6,6 +6,28 @@
 //
 
 import SwiftUI
+import Combine
+
+struct ReplyProgress: View {
+    let start: Date
+    @State private var now = Date()
+    
+    private let timer = Timer.publish(
+        every: 0.25, on: .main, in: .default
+    ).autoconnect()
+    
+    private var seconds: Int {
+        max(0, Int(now.timeIntervalSince(start)))
+    }
+    
+    var body: some View {
+        ProgressView("正在回复...\(seconds)秒")
+            .monospacedDigit()
+            .onReceive(timer) { date in
+                now = date
+            }
+    }
+}
 
 struct ChatView: View {
     @Binding var chat: Conversation
@@ -45,7 +67,9 @@ struct ChatView: View {
             Divider()
             if chat.isSending {
                 HStack {
-                    ProgressView("正在回复...")
+                    if let start = chat.replyStartedAt {
+                        ReplyProgress(start: start)
+                    }
                     Button("停止") {
                         chat.replyTask?.cancel()
                     }

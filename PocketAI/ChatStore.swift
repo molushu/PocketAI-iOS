@@ -141,6 +141,7 @@ final class ChatStore {
         let snapshot = makeContext(from: chats[index].messages)
         chats[index].sendError = nil
         chats[index].failedQuestionID = nil
+        chats[index].replyStartedAt = Date()
         chats[index].isSending = true
 
         chats[index].replyTask = Task {
@@ -150,6 +151,7 @@ final class ChatStore {
                 ) {
                     chats[current].partial = nil
                     chats[current].replyTask = nil
+                    chats[current].replyStartedAt = nil
                     chats[current].isSending = false
                 }
             }

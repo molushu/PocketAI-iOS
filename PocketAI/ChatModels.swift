@@ -36,6 +36,7 @@ struct Conversation: Identifiable, Codable {
     var source: ReplySource = .live
     var draft = ""
     var isSending = false
+    var replyStartedAt: Date? = nil
     var sendError: String? = nil
     var failedQuestionID: UUID? = nil
     var replyTask: Task<Void, Never>? = nil
