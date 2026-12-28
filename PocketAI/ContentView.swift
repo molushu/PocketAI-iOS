@@ -7,6 +7,25 @@
 
 import SwiftUI
 import Combine
+import UIKit
+
+struct SelectableReply: UIViewRepresentable {
+    let text: String
+    
+    func makeUIView(context: Context) -> UITextView {
+        let view = UITextView()
+        view.isEditable = false
+        view.isSelectable = true
+        view.font = .preferredFont(forTextStyle: .body)
+        view.backgroundColor = .clear
+        return view
+    }
+    
+    func updateUIView(_ view: UITextView, context: Context) {
+        guard view.text != text else { return }
+        view.text = text
+    }
+}
 
 struct ReplyProgress: View {
     let start: Date
@@ -109,18 +128,17 @@ struct ChatView: View {
                     if let reply = chat.visibleMessages.first(where: {
                         $0.id == selected.id
                     }) {
-                        ScrollView {
-                            VStack(alignment: .leading, spacing: 12) {
-                                #if DEBUG
-                                Text(reply.id.uuidString)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                #endif
-                                Text(reply.text)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding()
+                        VStack(alignment: .leading, spacing: 12) {
+                            #if DEBUG
+                            Text(reply.id.uuidString)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                            #endif
+                            SelectableReply(text: reply.text)
+                                .id(reply.id)
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding()
                     } else {
                         ContentUnavailableView("找不到这条回复", systemImage: "text.bubble")
                     }
