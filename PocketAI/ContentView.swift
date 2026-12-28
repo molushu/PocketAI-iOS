@@ -17,6 +17,9 @@ struct SelectableReply: UIViewRepresentable {
         view.isEditable = false
         view.isSelectable = true
         view.font = .preferredFont(forTextStyle: .body)
+        view.adjustsFontForContentSizeCategory = true
+        view.textContainer.widthTracksTextView = true
+        view.isScrollEnabled = true
         view.backgroundColor = .clear
         return view
     }
@@ -133,9 +136,12 @@ struct ChatView: View {
                             Text(reply.id.uuidString)
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
                             #endif
                             SelectableReply(text: reply.text)
                                 .id(reply.id)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding()
@@ -144,6 +150,7 @@ struct ChatView: View {
                     }
                 }
                 .navigationTitle("阅读回复")
+                .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     Button("关闭") {
                         target = nil

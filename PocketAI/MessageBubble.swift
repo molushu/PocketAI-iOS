@@ -25,6 +25,9 @@ struct MessageBubble: View {
             VStack(alignment: .leading, spacing: 4) {
                 if !message.text.isEmpty {
                     Text(message.text)
+                        .font(.body)
+                        .lineLimit(nil)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 if message.stopped == true {
                     Text("已停止")
