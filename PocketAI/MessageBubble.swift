@@ -10,6 +10,7 @@ import UIKit
 
 struct MessageBubble: View {
     let message: Message
+    let onRead: (UUID) -> Void
     
     var isUser: Bool {
         message.role == .user
@@ -38,6 +39,9 @@ struct MessageBubble: View {
                 .clipShape(RoundedRectangle(cornerRadius: 14))
                 .contextMenu {
                     if message.role == .assistant, !message.text.isEmpty {
+                        Button("阅读回复") {
+                            onRead(message.id)
+                        }
                         Button("复制回复") {
                             UIPasteboard.general.string = message.text
                         }

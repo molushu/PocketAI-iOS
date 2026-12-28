@@ -30,7 +30,12 @@ struct ReplyProgress: View {
     }
 }
 
+private struct ReadingTarget: Identifiable {
+    let id: UUID
+}
+
 struct ChatView: View {
+    @State private var target: ReadingTarget?
     @Binding var chat: Conversation
     @State private var isChatVisible = false
     let onSend: () -> Void
@@ -52,7 +57,9 @@ struct ChatView: View {
                 ScrollView {
                     LazyVStack(spacing: 12) {
                         ForEach(chat.visibleMessages) { message in
-                            MessageBubble(message: message)
+                            MessageBubble(message: message) { id in
+                                target = ReadingTarget(id: id)
+                            }
                         }
                         Color.clear
                             .frame(height: 1)
@@ -96,6 +103,36 @@ struct ChatView: View {
             }
         }
         .navigationTitle(chat.title)
+        .sheet(item: $target) { selected in
+            NavigationStack {
+                Group {
+                    if let reply = chat.visibleMessages.first(where: {
+                        $0.id == selected.id
+                    }) {
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: 12) {
+                                #if DEBUG
+                                Text(reply.id.uuidString)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                #endif
+                                Text(reply.text)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding()
+                        }
+                    } else {
+                        ContentUnavailableView("找不到这条回复", systemImage: "text.bubble")
+                    }
+                }
+                .navigationTitle("阅读回复")
+                .toolbar {
+                    Button("关闭") {
+                        target = nil
+                    }
+                }
+            }
+        }
         .onAppear { isChatVisible = true }
         .onDisappear { isChatVisible = false }
     }
