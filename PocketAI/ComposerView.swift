@@ -22,8 +22,15 @@ struct ComposerView: View {
                 .lineLimit(1...4)
                 .textFieldStyle(.roundedBorder)
             
-            Button("发送") {
+//            Button("发送") {
+//                onSend()
+//            }
+            Button {
                 onSend()
+            } label: {
+                Text("发送")
+                    .padding(12)
+                    .contentShape(Rectangle())
             }
             .disabled(isSending || isDraftBlank)
         }

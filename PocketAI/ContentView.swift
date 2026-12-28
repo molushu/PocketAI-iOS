@@ -13,7 +13,7 @@ struct ReplyProgress: View {
     @State private var now = Date()
     
     private let timer = Timer.publish(
-        every: 0.25, on: .main, in: .default
+        every: 0.25, on: .main, in: .common
     ).autoconnect()
     
     private var seconds: Int {
@@ -24,6 +24,7 @@ struct ReplyProgress: View {
         ProgressView("正在回复...\(seconds)秒")
             .monospacedDigit()
             .onReceive(timer) { date in
+                print("tick", date.timeIntervalSince(start))
                 now = date
             }
     }
@@ -31,6 +32,7 @@ struct ReplyProgress: View {
 
 struct ChatView: View {
     @Binding var chat: Conversation
+    @State private var isChatVisible = false
     let onSend: () -> Void
     let onRetry: () -> Void
     
@@ -67,7 +69,7 @@ struct ChatView: View {
             Divider()
             if chat.isSending {
                 HStack {
-                    if let start = chat.replyStartedAt {
+                    if isChatVisible, let start = chat.replyStartedAt {
                         ReplyProgress(start: start)
                     }
                     Button("停止") {
@@ -94,6 +96,8 @@ struct ChatView: View {
             }
         }
         .navigationTitle(chat.title)
+        .onAppear { isChatVisible = true }
+        .onDisappear { isChatVisible = false }
     }
 }
 
