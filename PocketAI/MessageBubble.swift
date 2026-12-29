@@ -10,7 +10,13 @@ import UIKit
 
 struct MessageBubble: View {
     let message: Message
+    let isExpanded: Bool
+    let onToggle: () -> Void
     let onRead: (UUID) -> Void
+    
+    private var canFold: Bool {
+        message.role == .assistant && message.text.count > 80
+    }
     
     var isUser: Bool {
         message.role == .user
@@ -24,10 +30,18 @@ struct MessageBubble: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 if !message.text.isEmpty {
-                    Text(message.text)
+                    Text(canFold && !isExpanded ? String(message.text.prefix(80)) + "..." : message.text)
                         .font(.body)
                         .lineLimit(nil)
                         .fixedSize(horizontal: false, vertical: true)
+                }
+                if canFold {
+                    Button(isExpanded ? "收起" : "展开全文") {
+                        onToggle()
+                    }
+                    .buttonStyle(.borderless)
+                    .foregroundStyle(Color.accentColor)
+                    .frame(minHeight: 44)
                 }
                 if message.stopped == true {
                     Text("已停止")

@@ -60,12 +60,39 @@ struct ChatView: View {
     @State private var target: ReadingTarget?
     @Binding var chat: Conversation
     @State private var isChatVisible = false
+    @State private var expandedIDs: Set<UUID> = []
+    private func toggleExpansion(_ id: UUID) {
+        if expandedIDs.contains(id) {
+            expandedIDs.remove(id)
+        } else {
+            expandedIDs.insert(id)
+        }
+    }
+    #if DEBUG
+    @State private var history: [Message] = []
+    #endif
+
+    private var rows: [Message] {
+        #if DEBUG
+        history + chat.visibleMessages
+        #else
+        chat.visibleMessages
+        #endif
+    }
     let onSend: () -> Void
     let onRetry: () -> Void
     
     var body: some View {
         VStack(spacing: 0) {
             #if DEBUG
+            Button(history.isEmpty ? "在开头插入历史" : "移除模拟历史") {
+                if history.isEmpty {
+                    history = [Message(role: .user, text: "上次说好周末出发。")]
+                } else {
+                    history.removeAll()
+                }
+            }
+            .disabled(chat.isSending)
             Picker("回复来源", selection: $chat.source) {
                 ForEach(ReplySource.allCases, id: \.self) { item in
                     Text(item.rawValue).tag(item)
@@ -78,10 +105,15 @@ struct ChatView: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(spacing: 12) {
-                        ForEach(chat.visibleMessages) { message in
-                            MessageBubble(message: message) { id in
-                                target = ReadingTarget(id: id)
-                            }
+                        ForEach(rows, id: \.id) { message in
+                            MessageBubble(
+                                message: message,
+                                isExpanded: expandedIDs.contains(message.id),
+                                onToggle: { toggleExpansion(message.id) },
+                                onRead: { id in
+                                    target = ReadingTarget(id: id)
+                                }
+                            )
                         }
                         Color.clear
                             .frame(height: 1)
