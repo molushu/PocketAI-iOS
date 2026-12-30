@@ -206,6 +206,64 @@ struct ChatView: View {
     }
 }
 
+private enum MediaKind {
+    case photo
+    case video
+
+    var title: String {
+        switch self {
+        case .photo: return "照片"
+        case .video: return "视频"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .photo: return "photo"
+        case .video: return "video"
+        }
+    }
+}
+
+private struct MediaRecord: Identifiable {
+    let id: String
+    let name: String
+    let kind: MediaKind
+
+    static let samples: [MediaRecord] = [
+        .init(id: "P01", name: "海边", kind: .photo),
+        .init(id: "V02", name: "海边", kind: .video),
+        .init(id: "P03", name: "灯塔", kind: .photo)
+    ]
+}
+
+private struct AlbumView: View {
+    @State private var items = MediaRecord.samples
+
+    var body: some View {
+        NavigationStack {
+            List(items) { item in
+                HStack {
+                    VStack(alignment: .leading) {
+                        Text(item.name)
+                        Text(item.id)
+                            .font(.caption.monospaced())
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Label(item.kind.title, systemImage: item.kind.symbol)
+                }
+            }
+            .navigationTitle("相册")
+            .toolbar {
+                Button("刷新") {
+                    items = Array(items.reversed())
+                }
+            }
+        }
+    }
+}
+
 private enum MainTab: Hashable {
     case chat, album, records, profile
 }
@@ -220,7 +278,7 @@ struct ContentView: View {
                 .tabItem { Label("聊天", systemImage: "bubble.left") }
                 .tag(MainTab.chat)
 
-            ContentUnavailableView("暂无照片", systemImage: "photo")
+            AlbumView()
                 .tabItem { Label("相册", systemImage: "photo") }
                 .tag(MainTab.album)
 
