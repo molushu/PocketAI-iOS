@@ -61,6 +61,7 @@ struct ChatView: View {
     @Binding var chat: Conversation
     @State private var isChatVisible = false
     @State private var expandedIDs: Set<UUID> = []
+    @State private var assistantOnly = false
     private func toggleExpansion(_ id: UUID) {
         if expandedIDs.contains(id) {
             expandedIDs.remove(id)
@@ -72,13 +73,20 @@ struct ChatView: View {
     @State private var history: [Message] = []
     #endif
 
-    private var rows: [Message] {
+    private var allRows: [Message] {
         #if DEBUG
         history + chat.visibleMessages
         #else
         chat.visibleMessages
         #endif
     }
+    private var rows: [Message] {
+        guard assistantOnly else {
+            return allRows
+        }
+        return allRows.filter { $0.role == .assistant }
+    }
+    
     let onSend: () -> Void
     let onRetry: () -> Void
     
@@ -102,6 +110,9 @@ struct ChatView: View {
             .padding(.horizontal)
             .disabled(chat.isSending)
             #endif
+            Toggle("只看助手回复", isOn: $assistantOnly)
+                .padding(.horizontal)
+                .padding(.vertical, 8)
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(spacing: 12) {
