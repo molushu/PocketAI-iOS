@@ -206,13 +206,34 @@ struct ChatView: View {
     }
 }
 
+private enum MainTab: Hashable {
+    case chat, album, records, profile
+}
+
 struct ContentView: View {
     @State private var store = ChatStore()
+    @State private var selection: MainTab = .chat
     
     var body: some View {
-        ConversationListView(store: store)
-            .onAppear {
-                checkChatJSON()
-            }
+        TabView(selection: $selection) {
+            ConversationListView(store: store)
+                .tabItem { Label("聊天", systemImage: "bubble.left") }
+                .tag(MainTab.chat)
+
+            ContentUnavailableView("暂无照片", systemImage: "photo")
+                .tabItem { Label("相册", systemImage: "photo") }
+                .tag(MainTab.album)
+
+            ContentUnavailableView("暂无记录", systemImage: "clock")
+                .tabItem { Label("记录", systemImage: "clock") }
+                .tag(MainTab.records)
+
+            ContentUnavailableView("暂无个人信息", systemImage: "person")
+                .tabItem { Label("我的", systemImage: "person") }
+                .tag(MainTab.profile)
+        }
+        .onAppear {
+            checkChatJSON()
+        }
     }
 }
