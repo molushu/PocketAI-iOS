@@ -229,38 +229,101 @@ private struct MediaRecord: Identifiable {
     let id: String
     let name: String
     let kind: MediaKind
+    let capturedAt: Date
+    let thumbnail: String
 
-    static let samples: [MediaRecord] = [
-        .init(id: "P01", name: "海边", kind: .photo),
-        .init(id: "V02", name: "海边", kind: .video),
-        .init(id: "P03", name: "灯塔", kind: .photo)
-    ]
+    static let samples: [MediaRecord] = {
+        let calendar = Calendar.current
+        func time(_ day: Int, _ hour: Int) -> Date {
+            let parts = DateComponents(year: 2026, month: 6, day: day, hour: hour)
+            return calendar.date(from: parts)!
+        }
+        return [
+            .init(id: "P01", name: "海边", kind: .photo,
+                  capturedAt: time(8, 9), thumbnail: "water.waves"),
+            .init(id: "V02", name: "海边", kind: .video,
+                  capturedAt: time(9, 12), thumbnail: "sun.horizon.fill"),
+            .init(id: "P03", name: "灯塔", kind: .photo,
+                  capturedAt: time(9, 18), thumbnail: "light.beacon.max.fill"),
+            .init(id: "P04", name: "帆船", kind: .photo,
+                  capturedAt: time(8, 16), thumbnail: "sailboat.fill"),
+            .init(id: "P05", name: "云朵", kind: .photo,
+                  capturedAt: time(9, 18), thumbnail: "cloud.fill")
+        ]
+    }()
+}
+
+private struct AlbumDay: Identifiable {
+    let id: Date
+    let records: [MediaRecord]
+
+    static func group(_ items: [MediaRecord], calendar: Calendar = .current) -> [AlbumDay] {
+        let buckets = Dictionary(grouping: items) { item in
+            calendar.startOfDay(for: item.capturedAt)
+        }
+        return buckets.keys.sorted(by: >).map { day in
+            let ordered = (buckets[day] ?? []).sorted { a, b in
+                if a.capturedAt == b.capturedAt {
+                    return a.id < b.id
+                }
+                return a.capturedAt > b.capturedAt
+            }
+            return AlbumDay(id: day, records: ordered)
+        }
+    }
 }
 
 private struct AlbumView: View {
     @State private var items = MediaRecord.samples
+    private let columns = Array(repeating: GridItem(.flexible()), count: 2)
 
     var body: some View {
         NavigationStack {
-            List(items) { item in
-                HStack {
-                    VStack(alignment: .leading) {
-                        Text(item.name)
-                        Text(item.id)
-                            .font(.caption.monospaced())
-                            .foregroundStyle(.secondary)
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 16) {
+                    ForEach(AlbumDay.group(items)) { day in
+                        Text(day.id, format: .dateTime.year().month().day())
+                            .font(.headline)
+                        LazyVGrid(columns: columns, spacing: 14) {
+                            ForEach(day.records) { item in
+                                tile(item)
+                            }
+                        }
                     }
-                    Spacer()
-                    Label(item.kind.title, systemImage: item.kind.symbol)
                 }
+                .padding()
             }
             .navigationTitle("相册")
             .toolbar {
                 Button("刷新") {
-                    items = Array(items.reversed())
+                    items.reverse()
                 }
             }
         }
+    }
+    
+    private func tile(_ item: MediaRecord) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            RoundedRectangle(cornerRadius: 14)
+                .fill(item.kind == .video ? Color.indigo.gradient : Color.teal.gradient)
+                .aspectRatio(1.4, contentMode: .fit)
+                .overlay {
+                    Image(systemName: item.thumbnail)
+                        .font(.largeTitle)
+                        .foregroundStyle(.white)
+                }
+                .accessibilityHidden(true)
+            Label(item.kind.title, systemImage: item.kind.symbol)
+                .font(.caption)
+            Text(item.name)
+            HStack {
+                Text(item.id)
+                Text(item.capturedAt, style: .time)
+            }
+            .font(.caption.monospacedDigit())
+            .foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
