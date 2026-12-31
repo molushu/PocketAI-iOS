@@ -56,6 +56,74 @@ private struct ReadingTarget: Identifiable {
     let id: UUID
 }
 
+private struct MediaRoute: Identifiable {
+    let id: String
+
+    var record: MediaRecord? {
+        MediaRecord.samples.first { $0.id == id }
+    }
+}
+
+private struct ChatMediaCards: View {
+    @State private var route: MediaRoute?
+    private let ids = ["P01", "V02"]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("样例 · 海边的搜索结果").font(.headline)
+            ForEach(ids, id: \.self) { id in
+                Button {
+                    route = MediaRoute(id: id)
+                } label: {
+                    HStack {
+                        Image(id)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: 84, height: 56)
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                        VStack(alignment: .leading) {
+                            Text("海边")
+                            Text(id).font(.caption.monospaced())
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding()
+        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16))
+        .sheet(item: $route) { selected in
+            NavigationStack {
+                Group {
+                    if let item = selected.record {
+                        ScrollView {
+                            VStack(spacing: 16) {
+                                Image(item.id)
+                                    .resizable()
+                                    .scaledToFit()
+                                Text(item.name).font(.title2)
+                                Text(item.id).monospaced()
+                                Text(item.kind == .photo ? "样例原图" : "视频封面")
+                                Text(item.capturedAt, style: .date)
+                            }
+                        }
+                    } else {
+                        ContentUnavailableView("素材已失效", systemImage: "photo")
+                    }
+                }
+                .navigationTitle("媒体详情")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    Button("关闭") { route = nil }
+                }
+            }
+        }
+    }
+}
+
 struct ChatView: View {
     @State private var target: ReadingTarget?
     @Binding var chat: Conversation
@@ -116,6 +184,7 @@ struct ChatView: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(spacing: 12) {
+                        ChatMediaCards()
                         ForEach(rows, id: \.id) { message in
                             MessageBubble(
                                 message: message,
