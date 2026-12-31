@@ -8,6 +8,7 @@
 import SwiftUI
 import Combine
 import UIKit
+import PhotosUI
 
 struct SelectableReply: UIViewRepresentable {
     let text: String
@@ -342,6 +343,66 @@ private struct AlbumDay: Identifiable {
     }
 }
 
+private struct PhotoPreview: View {
+    @State private var selection: PhotosPickerItem?
+    @State private var preview: UIImage?
+    @State private var loading = false
+    @State private var problem: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            PhotosPicker(selection: $selection, matching: .images) {
+                Label("选择一张照片", systemImage: "photo")
+            }
+            .disabled(loading)
+            if loading { ProgressView("正在读取…") }
+            if let problem {
+                Text(problem).foregroundStyle(.red)
+            }
+            if let preview {
+                Image(uiImage: preview)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxWidth: .infinity, maxHeight: 220)
+                Button("清除预览") { self.preview = nil }
+                    .disabled(loading)
+            }
+        }
+        .task(id: selection) {
+            guard let selection else { return }
+            await load(selection)
+        }
+    }
+
+    @MainActor
+    private func load(_ item: PhotosPickerItem) async {
+        loading = true
+        problem = nil
+        defer {
+            loading = false
+            selection = nil
+        }
+        do {
+            let data = try await item.loadTransferable(type: Data.self)
+            try Task.checkCancellation()
+            guard let data else {
+                problem = "未取得照片数据，请重新选择。"
+                return
+            }
+            guard let image = UIImage(data: data) else {
+                problem = "无法解码，请换一张照片。"
+                return
+            }
+            preview = image
+        } catch is CancellationError {
+            return
+        } catch {
+            guard !Task.isCancelled else { return }
+            problem = "读取失败，请稍后重试。"
+        }
+    }
+}
+
 private struct AlbumView: View {
     @State private var items = MediaRecord.samples
     private let columns = Array(repeating: GridItem(.flexible()), count: 2)
@@ -349,7 +410,8 @@ private struct AlbumView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 16) {
+                    PhotoPreview()
                     ForEach(AlbumDay.group(items)) { day in
                         Text(day.id, format: .dateTime.year().month().day())
                             .font(.headline)
